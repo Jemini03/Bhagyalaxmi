@@ -8,7 +8,7 @@ require('dotenv').config();
 const app = express();
 const PORT = process.env.PORT || 5001;
 
-// Middleware
+
 app.use(cors({
   origin: (origin, callback) => callback(null, true),
   credentials: true,
@@ -37,7 +37,7 @@ app.use(session({
   }
 }));
 
-// Token helpers for cross-origin / cross-domain admin authentication
+
 function createAdminToken(admin) {
   const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
   const payload = Buffer.from(JSON.stringify({
@@ -79,9 +79,8 @@ function verifyAdminToken(token) {
   }
 }
 
-// Middleware to protect admin routes (supports both Bearer token & session cookie)
 function requireAdmin(req, res, next) {
-  // 1. Check Authorization header: Bearer <token>
+ 
   const authHeader = req.headers.authorization;
   if (authHeader && authHeader.startsWith('Bearer ')) {
     const token = authHeader.substring(7).trim();
@@ -92,7 +91,6 @@ function requireAdmin(req, res, next) {
     }
   }
 
-  // 2. Fallback to session cookie
   if (req.session && req.session.adminId) {
     req.admin = {
       id: req.session.adminId,
@@ -108,7 +106,7 @@ function requireAdmin(req, res, next) {
 }
 
 
-// Test route
+
 app.get('/', (req, res) => {
   res.send('Bhagyalaxmi RMC backend is running!');
 });
@@ -120,7 +118,7 @@ app.get('/api/health', (req, res) => {
     timestamp: new Date().toISOString()
   });
 });
-// Admin login
+
 app.post('/api/admin/login', async (req, res) => {
   try {
     const { username, password } = req.body;
@@ -162,10 +160,9 @@ app.post('/api/admin/login', async (req, res) => {
       });
     }
 
-    // Generate auth token for cross-domain SPA authorization
+   
     const token = createAdminToken(admin);
 
-    // Also persist session cookie if session is active
     if (req.session) {
       req.session.regenerate((error) => {
         if (!error) {
@@ -194,7 +191,7 @@ app.post('/api/admin/login', async (req, res) => {
     });
   }
 });
-// Check whether an admin is logged in
+
 app.get('/api/admin/me', requireAdmin, (req, res) => {
   res.json({
     success: true,
@@ -204,7 +201,7 @@ app.get('/api/admin/me', requireAdmin, (req, res) => {
     }
   });
 });
-// Admin logout
+
 app.post('/api/admin/logout', (req, res) => {
   if (req.session) {
     req.session.destroy(() => {});
@@ -238,7 +235,7 @@ app.get('/api/products', async (req, res) => {
   }
 });
 
-// Get all products for product management
+
 app.get('/api/admin/products',requireAdmin, async (req, res) => {
   try {
     const [products] = await db.query(
@@ -259,7 +256,6 @@ app.get('/api/admin/products',requireAdmin, async (req, res) => {
   }
 });
 
-// Create a new customer order
 app.post('/api/orders', async (req, res) => {
   try {
     const {
@@ -271,7 +267,6 @@ app.post('/api/orders', async (req, res) => {
       notes
     } = req.body;
 
-    // Validate required fields
     if (
       !customer_name?.trim() ||
       !phone?.trim() ||
@@ -286,7 +281,7 @@ app.post('/api/orders', async (req, res) => {
       });
     }
 
-    // Check that the selected product exists and is available
+   
     const [products] = await db.query(
       'SELECT id FROM products WHERE id = ? AND is_available = TRUE',
       [product_id]
@@ -299,7 +294,7 @@ app.post('/api/orders', async (req, res) => {
       });
     }
 
-    // Save the order in MySQL
+    
     const [result] = await db.query(
       `INSERT INTO orders
        (customer_name, phone, delivery_address, product_id, quantity, notes)
@@ -329,7 +324,7 @@ app.post('/api/orders', async (req, res) => {
     });
   }
 });
-// Get all orders for the admin dashboard
+
 app.get('/api/admin/orders',requireAdmin, async (req, res) => {
   try {
     const [orders] = await db.query(`
@@ -364,7 +359,7 @@ app.get('/api/admin/orders',requireAdmin, async (req, res) => {
   }
 });
 
-// Create a new product (admin)
+
 app.post('/api/admin/products', requireAdmin, async (req, res) => {
   console.log('Request body:', req.body);
     try {
@@ -376,7 +371,7 @@ app.post('/api/admin/products', requireAdmin, async (req, res) => {
       price
     } = req.body;
 
-    // Validate required fields
+    
     if (
       !name?.trim() ||
       !['RMC', 'TRANSPORT'].includes(category) ||
@@ -388,7 +383,7 @@ app.post('/api/admin/products', requireAdmin, async (req, res) => {
       });
     }
 
-    // Validate price when supplied
+    
     const parsedPrice =
       price === '' || price === null || price === undefined
         ? null
@@ -406,7 +401,7 @@ app.post('/api/admin/products', requireAdmin, async (req, res) => {
       });
     }
 
-    // Save the product in MySQL
+    
     const [result] = await db.query(
       `INSERT INTO products
        (name, category, description, unit, price, is_available)
@@ -436,7 +431,7 @@ app.post('/api/admin/products', requireAdmin, async (req, res) => {
   }
 });
 
-// Update an existing product (admin)
+
 app.put('/api/admin/products/:id', requireAdmin, async (req, res) => {
   try {
     const productId = Number(req.params.id);
@@ -449,7 +444,7 @@ app.put('/api/admin/products/:id', requireAdmin, async (req, res) => {
       price
     } = req.body;
 
-    // Validate product ID
+   
     if (!Number.isInteger(productId) || productId <= 0) {
       return res.status(400).json({
         success: false,
@@ -457,7 +452,7 @@ app.put('/api/admin/products/:id', requireAdmin, async (req, res) => {
       });
     }
 
-    // Validate required fields
+  
     if (
       !name?.trim() ||
       !['RMC', 'TRANSPORT'].includes(category) ||
@@ -469,7 +464,7 @@ app.put('/api/admin/products/:id', requireAdmin, async (req, res) => {
       });
     }
 
-    // Validate price
+    
     const parsedPrice =
       price === '' || price === null || price === undefined
         ? null
@@ -487,7 +482,7 @@ app.put('/api/admin/products/:id', requireAdmin, async (req, res) => {
       });
     }
 
-    // Check that the product exists
+   
     const [existingProducts] = await db.query(
       'SELECT id FROM products WHERE id = ?',
       [productId]
@@ -500,7 +495,7 @@ app.put('/api/admin/products/:id', requireAdmin, async (req, res) => {
       });
     }
 
-    // Update the existing product
+    
     await db.query(
       `UPDATE products
        SET name = ?, category = ?, description = ?, unit = ?, price = ?
@@ -532,13 +527,13 @@ app.put('/api/admin/products/:id', requireAdmin, async (req, res) => {
 });
 
 
-// Update product availability
+
 app.patch('/api/admin/products/:id/availability', requireAdmin, async (req, res) => {
   try {
     const productId = Number(req.params.id);
     const { is_available } = req.body;
 
-    // Validate product ID
+    
     if (!Number.isInteger(productId) || productId <= 0) {
       return res.status(400).json({
         success: false,
@@ -546,7 +541,7 @@ app.patch('/api/admin/products/:id/availability', requireAdmin, async (req, res)
       });
     }
 
-    // Validate availability value
+   
     if (typeof is_available !== 'boolean') {
       return res.status(400).json({
         success: false,
@@ -554,7 +549,7 @@ app.patch('/api/admin/products/:id/availability', requireAdmin, async (req, res)
       });
     }
 
-    // Check whether the product exists
+    
     const [products] = await db.query(
       'SELECT id FROM products WHERE id = ?',
       [productId]
@@ -567,7 +562,7 @@ app.patch('/api/admin/products/:id/availability', requireAdmin, async (req, res)
       });
     }
 
-    // Update availability
+    
     await db.query(
       'UPDATE products SET is_available = ? WHERE id = ?',
       [is_available, productId]
@@ -592,7 +587,7 @@ app.patch('/api/admin/products/:id/availability', requireAdmin, async (req, res)
   }
 });
 
-// Update an order's status
+
 app.patch('/api/admin/orders/:id/status', requireAdmin, async (req, res) => {
   try {
     const orderId = Number(req.params.id);
@@ -606,7 +601,7 @@ app.patch('/api/admin/orders/:id/status', requireAdmin, async (req, res) => {
       'CANCELLED'
     ];
 
-    // Validate the order ID
+  
     if (!Number.isInteger(orderId) || orderId <= 0) {
       return res.status(400).json({
         success: false,
@@ -614,7 +609,7 @@ app.patch('/api/admin/orders/:id/status', requireAdmin, async (req, res) => {
       });
     }
 
-    // Validate the requested status
+   
     if (!allowedStatuses.includes(status)) {
       return res.status(400).json({
         success: false,
@@ -622,7 +617,7 @@ app.patch('/api/admin/orders/:id/status', requireAdmin, async (req, res) => {
       });
     }
 
-    // Check whether the order exists
+  
     const [orders] = await db.query(
       'SELECT id FROM orders WHERE id = ?',
       [orderId]
@@ -635,7 +630,7 @@ app.patch('/api/admin/orders/:id/status', requireAdmin, async (req, res) => {
       });
     }
 
-    // Update the status in MySQL
+   
     await db.query(
       'UPDATE orders SET status = ? WHERE id = ?',
       [status, orderId]
