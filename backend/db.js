@@ -9,7 +9,7 @@ const pool = mysql.createPool({
   password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME,
 
-  // Only enable SSL if explicitly requested or if connecting to a remote cloud DB
+  
   ...(process.env.DB_SSL === 'true'
     ? { ssl: { rejectUnauthorized: false } }
     : {}),
